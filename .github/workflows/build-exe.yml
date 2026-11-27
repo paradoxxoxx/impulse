@@ -1,0 +1,45 @@
+name: Build Windows executable
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master, main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          package_json_file: web/panel/package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/panel/pnpm-lock.yaml
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build remote panel
+        shell: pwsh
+        run: ./scripts/panel.ps1
+
+      - name: Build Impulse.exe
+        run: cargo build --release --locked
+
+      - name: Upload executable
+        uses: actions/upload-artifact@v6
+        with:
+          name: Impulse-0.6.1-Windows-x64
+          path: target/release/Impulse.exe
+          if-no-files-found: error
